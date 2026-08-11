@@ -1,0 +1,38 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: investment-fund-config
+data:
+  PRODUCTION: "true"
+
+  DATABASE_HOST: "authentication-database"
+  DATABASE_NAME: "authentication"
+
+  MONGO_HOST: "mongo-database"
+  MONGO_PORT: "27017"
+  MONGO_AUTH_SOURCE: "admin"
+  MONGO_DATABASE: "investment_fund"
+
+  REDIS_HOST: "redis"
+  REDIS_PORT: "6379"
+  REDIS_ORDERS_PREFIX: "orders"
+
+  BLOCKCHAIN_ENABLED: "true"
+  PROVIDER_URL: "http://ganache:8545"
+---
+apiVersion: v1
+kind: Secret
+metadata:
+  name: investment-fund-secret
+type: Opaque
+stringData:
+  DATABASE_USERNAME: "root"
+  DATABASE_PASSWORD: "root"
+  MYSQL_ROOT_PASSWORD: "root"
+
+  JWT_SECRET_KEY: "JWT_SECRET_KEY"
+
+  MONGO_USERNAME: "root"
+  MONGO_PASSWORD: "example"
+  MONGO_INITDB_ROOT_USERNAME: "root"
+  MONGO_INITDB_ROOT_PASSWORD: "example"

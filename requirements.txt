@@ -1,0 +1,11 @@
+Flask
+flask-sqlalchemy
+flask-jwt-extended
+pymongo
+redis
+pymysql
+cryptography
+web3==6.5.0
+eth-typing<5
+setuptools<81
+py-solc-x

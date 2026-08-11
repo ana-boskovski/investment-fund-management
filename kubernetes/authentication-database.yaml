@@ -1,0 +1,59 @@
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: authentication-database-pvc
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: authentication-database
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: authentication-database
+  template:
+    metadata:
+      labels:
+        app: authentication-database
+    spec:
+      containers:
+        - name: authentication-database
+          image: mysql:8.0
+          ports:
+            - containerPort: 3306
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: investment-fund-secret
+                  key: MYSQL_ROOT_PASSWORD
+            - name: MYSQL_DATABASE
+              valueFrom:
+                configMapKeyRef:
+                  name: investment-fund-config
+                  key: DATABASE_NAME
+          volumeMounts:
+            - name: authentication-database-storage
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: authentication-database-storage
+          persistentVolumeClaim:
+            claimName: authentication-database-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: authentication-database
+spec:
+  selector:
+    app: authentication-database
+  ports:
+    - port: 3306
+      targetPort: 3306

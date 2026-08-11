@@ -1,0 +1,17 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.db
+
+.idea/
+.vscode/
+
+htmlcov/
+.pytest_cache/
+grade_report.json
+report.html
+
+*.log
+*.zip

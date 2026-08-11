@@ -1,0 +1,87 @@
+services:
+  authentication-database:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: authentication
+    ports:
+      - "3307:3306"
+    volumes:
+      - authentication-database-data:/var/lib/mysql
+
+  mongo-database:
+    image: mongo:7
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: example
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-database-data:/data/db
+
+  redis:
+    image: redis:7
+    ports:
+      - "6379:6379"
+
+  authentication:
+    build:
+      context: .
+      dockerfile: authentication.dockerfile
+    ports:
+      - "5000:5000"
+    environment:
+      PRODUCTION: "true"
+      DATABASE_HOST: authentication-database
+      DATABASE_USERNAME: root
+      DATABASE_PASSWORD: root
+      DATABASE_NAME: authentication
+      JWT_SECRET_KEY: JWT_SECRET_KEY
+    depends_on:
+      - authentication-database
+
+  employee:
+    build:
+      context: .
+      dockerfile: employee.dockerfile
+    ports:
+      - "5001:5000"
+    environment:
+      JWT_SECRET_KEY: JWT_SECRET_KEY
+      MONGO_HOST: mongo-database
+      MONGO_PORT: 27017
+      MONGO_USERNAME: root
+      MONGO_PASSWORD: example
+      MONGO_AUTH_SOURCE: admin
+      MONGO_DATABASE: investment_fund
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_ORDERS_PREFIX: orders
+    depends_on:
+      - mongo-database
+      - redis
+
+  director:
+    build:
+      context: .
+      dockerfile: director.dockerfile
+    ports:
+      - "5002:5000"
+    environment:
+      JWT_SECRET_KEY: JWT_SECRET_KEY
+      MONGO_HOST: mongo-database
+      MONGO_PORT: 27017
+      MONGO_USERNAME: root
+      MONGO_PASSWORD: example
+      MONGO_AUTH_SOURCE: admin
+      MONGO_DATABASE: investment_fund
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_ORDERS_PREFIX: orders
+    depends_on:
+      - mongo-database
+      - redis
+
+volumes:
+  authentication-database-data:
+  mongo-database-data:

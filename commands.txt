@@ -1,0 +1,105 @@
+SETUP PYTHON VENV
+=================
+
+Option 1 - PyCharm:
+PyCharm -> Open project
+Settings -> Project -> Python Interpreter
+Add Interpreter -> Add Local Interpreter
+Generate new .venv
+Location: project folder
+Base interpreter: available Python version, 3.13 or 3.10
+
+Check interpreter:
+Get-Command python
+where.exe python
+python --version
+
+
+Option 2 - PowerShell:
+py -3.13 -m venv .venv
+.\.venv\Scripts\activate
+
+If Python 3.10 is installed and needed:
+py -3.10 -m venv .venv
+.\.venv\Scripts\activate
+
+
+INSTALL TEST REQUIREMENTS
+=========================
+
+python -m pip install --upgrade pip wheel
+python -m pip install -r tests\requirements.txt
+python -m pip install -r tests\requirements-pytest.txt
+
+Check:
+python -c "import pkg_resources; print('pkg_resources ok')"
+
+If this check fails:
+python -m pip install --force-reinstall "setuptools<70"
+
+
+DOCKER IMAGES
+=============
+
+Pull required images:
+docker pull python:3.10-slim
+docker pull mysql:8.0
+docker pull mongo:7
+docker pull redis:7
+docker pull trufflesuite/ganache:v7.9.2
+
+Build project images:
+docker build -f authentication.dockerfile -t iep-authentication:1.0 .
+docker build -f employee.dockerfile -t iep-employee:1.0 .
+docker build -f director.dockerfile -t iep-director:2.0 .
+
+Check images:
+docker images
+
+
+OFFLINE IMAGE LOAD
+==================
+
+If there is no internet and images are provided as .tar files:
+
+docker load -i C:\temp\image.tar
+
+If Kubernetes tries to pull images from the internet, set in Kubernetes YAML files:
+
+imagePullPolicy: Never
+
+Important: local image names and tags must match the names used in Kubernetes YAML files.
+
+
+KUBERNETES DEPLOYMENT
+=====================
+
+Clean old deployment and databases:
+kubectl delete -f kubernetes --ignore-not-found=true
+kubectl delete pvc authentication-database-pvc mongo-database-pvc --ignore-not-found=true
+
+Apply Kubernetes configuration:
+kubectl apply -f kubernetes
+
+Wait until all pods are ready:
+kubectl wait --for=condition=Ready pods --all --timeout=180s
+
+Check:
+kubectl get pods
+kubectl get services
+
+
+RUN TESTS
+=========
+
+Normal test command:
+
+pytest tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report_clean.json
+
+Verbose test command with HTML report:
+
+pytest -vv -s tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report.json --html=report.html --self-contained-html
+
+Open HTML report:
+start report.html
+
