@@ -15,7 +15,7 @@ spec:
       containers:
         - name: employee
           image: iep-employee:1.0
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           ports:
             - containerPort: 5000
           envFrom:
@@ -29,10 +29,9 @@ kind: Service
 metadata:
   name: employee
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app: employee
   ports:
-    - port: 5000
+    - port: 5001
       targetPort: 5000
-      nodePort: 30001

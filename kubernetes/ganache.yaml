@@ -30,10 +30,9 @@ kind: Service
 metadata:
   name: ganache
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app: ganache
   ports:
     - port: 8545
       targetPort: 8545
-      nodePort: 30545

@@ -15,7 +15,7 @@ spec:
       containers:
         - name: director
           image: iep-director:2.0
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           ports:
             - containerPort: 5000
           envFrom:
@@ -29,10 +29,9 @@ kind: Service
 metadata:
   name: director
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app: director
   ports:
-    - port: 5000
+    - port: 5002
       targetPort: 5000
-      nodePort: 30002

@@ -15,7 +15,7 @@ spec:
       containers:
         - name: authentication
           image: iep-authentication:1.0
-          imagePullPolicy: IfNotPresent
+          imagePullPolicy: Never
           ports:
             - containerPort: 5000
           envFrom:
@@ -29,10 +29,9 @@ kind: Service
 metadata:
   name: authentication
 spec:
-  type: NodePort
+  type: LoadBalancer
   selector:
     app: authentication
   ports:
     - port: 5000
       targetPort: 5000
-      nodePort: 30000

@@ -41,34 +41,56 @@ python -m pip install --force-reinstall "setuptools<70"
 DOCKER IMAGES
 =============
 
-Pull required images:
+Pull required images: (ovo moze i pre nego sto je Kubernetes running ali bolje posle)
 docker pull python:3.10-slim
 docker pull mysql:8.0
 docker pull mongo:7
 docker pull redis:7
 docker pull trufflesuite/ganache:v7.9.2
 
+Ako nema interneta a jedan zajednicki .tar:
+docker load -i C:\temp\image.tar
+
+Ako su razdvojeni:
+docker load -i C:\temp\images\python_3.10-slim.tar
+docker load -i C:\temp\images\mysql_8.0.tar
+docker load -i C:\temp\images\mongo_7.tar
+docker load -i C:\temp\images\redis_7.tar
+docker load -i C:\temp\images\ganache_v7.9.2.tar
+
+Check images:
+docker images
+
+Otvorim Docker Desktop -> Kubernetes -> enable:
+Pokusam prvo Kubeadm, ako posle 5-7 min nije Running, onda Stop
+Ako i dalje pise Starting i nakon Stop, mora fabricki restart Docker desktop-a
+Onda pokusam sa Kind
+Tek kad je Kubernetes Running, moze build images
+
+ALI prvo modifikacija pre prvog build-a!
+Nakon modifikacije:
 Build project images:
 docker build -f authentication.dockerfile -t iep-authentication:1.0 .
 docker build -f employee.dockerfile -t iep-employee:1.0 .
 docker build -f director.dockerfile -t iep-director:2.0 .
 
-Check images:
-docker images
+Bolja opcija je ali samo ako ima interneta (za prvi build je nebitno):
+docker build --no-cache -f authentication.dockerfile -t iep-authentication:1.0 .
+docker build --no-cache -f employee.dockerfile -t iep-employee:1.0 .
+docker build --no-cache -f director.dockerfile -t iep-director:2.0 .
 
+Ako je Kind:
+kind get clusters
+kind load docker-image iep-authentication:1.0 --name <ime-clustera>
+kind load docker-image iep-employee:1.0 --name <ime-clustera>
+kind load docker-image iep-director:2.0 --name <ime-clustera>
 
-OFFLINE IMAGE LOAD
-==================
+Ovo ne mora jer je policy IfNotPresent ali bolje za svaki slucaj:
+kind load docker-image mysql:8.0 --name <ime-clustera>
+kind load docker-image mongo:7 --name <ime-clustera>
+kind load docker-image redis:7 --name <ime-clustera>
+kind load docker-image trufflesuite/ganache:v7.9.2 --name <ime-clustera>
 
-If there is no internet and images are provided as .tar files:
-
-docker load -i C:\temp\image.tar
-
-If Kubernetes tries to pull images from the internet, set in Kubernetes YAML files:
-
-imagePullPolicy: Never
-
-Important: local image names and tags must match the names used in Kubernetes YAML files.
 
 
 KUBERNETES DEPLOYMENT
@@ -93,13 +115,78 @@ RUN TESTS
 =========
 
 Normal test command:
+pytest tests\test_grader.py --type all --authentication-url http://127.0.0.1:5000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:5001 --director-url http://127.0.0.1:5002 --with-blockchain --provider-url http://127.0.0.1:8545 --wait-for-services --grade-report-file grade_report_clean.json
 
-pytest tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report_clean.json
-
-Verbose test command with HTML report:
-
-pytest -vv -s tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report.json --html=report.html --self-contained-html
+pytest -vv -s tests\test_grader.py --type all --authentication-url http://127.0.0.1:5000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:5001 --director-url http://127.0.0.1:5002 --with-blockchain --provider-url http://127.0.0.1:8545 --wait-for-services --grade-report-file grade_report.json --html=report.html --self-contained-html
 
 Open HTML report:
 start report.html
+
+
+Ili promenim type u NodePort i dodam nodePort: 3000/1/2/30545 pa pokretanje testa:
+pytest tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report_clean.json
+
+Verbose test command with HTML report:
+pytest -vv -s tests\test_grader.py --type all --authentication-url http://127.0.0.1:30000 --jwt-secret JWT_SECRET_KEY --roles-field role --employee-role employee --director-role director --with-authentication --employee-url http://127.0.0.1:30001 --director-url http://127.0.0.1:30002 --with-blockchain --provider-url http://127.0.0.1:30545 --wait-for-services --grade-report-file grade_report.json --html=report.html --self-contained-html
+
+
+
+Ako moram nesto da posle menjam zbog modifikacije, npr director/app.py:
+Promenim tag u kubernetes
+docker build -f director.dockerfile -t iep-director:2.1 .
+Ako je Kind, mora i:
+kind get clusters
+kind load docker-image iep-director:2.1 --name <ime-clustera>
+Onda:
+kubectl apply -f kubernetes
+kubectl rollout status deployment/director
+kubectl get pods
+kubectl logs <pod-name>
+kubectl describe pod <director-pod-name>
+kubectl exec -it <director-pod-name> -- grep -n "deo_koda_koji_si_menjala" app.py
+
+Check images:
+docker images
+
+
+imagePullPolicy: Never/Always/IfNotPresent
+
+
+DEBUGGING
+=========
+
+Show all resources:
+kubectl get all
+
+Show pods:
+kubectl get pods
+
+Show services:
+kubectl get services
+
+Show PVCs:
+kubectl get pvc
+
+Show PVs:
+kubectl get pv
+
+Show logs:
+kubectl logs <pod-name>
+
+Show previous logs after crash/restart:
+kubectl logs <pod-name> --previous
+
+Describe pod:
+kubectl describe pod <pod-name>
+
+Enter pod shell:
+kubectl exec -it <pod-name> -- sh
+
+Read app.py inside pod:
+kubectl exec -it <pod-name> -- cat app.py
+
+Find function or modified code inside pod:
+kubectl exec -it <pod-name> -- grep -n "function_name_or_unique_text" app.py
+
+
 
