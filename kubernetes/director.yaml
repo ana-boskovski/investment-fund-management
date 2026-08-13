@@ -14,8 +14,8 @@ spec:
     spec:
       containers:
         - name: director
-          image: iep-director:2.0
-          imagePullPolicy: Never
+          image: iep-director:2.1
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 5000
           envFrom:
