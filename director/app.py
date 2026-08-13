@@ -17,7 +17,6 @@ import threading
 import time
 from web3 import Web3, HTTPProvider
 
-CACHE_TEST_MARKER = "CACHE_TEST_2"
 
 web3 = None
 
